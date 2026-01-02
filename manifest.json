@@ -1,14 +1,16 @@
 {
     "manifest_version": 3,
-    "name": "Cold Email Context Assistant",
+    "name": "Harpoon",
     "version": "1.0.0",
-    "description": "AI-powered cold email generator with context accumulation",
+    "description": "Harpoon is an AI-powered cold email generator with context accumulation",
     "permissions": [
       "storage",
       "activeTab",
       "sidePanel",
       "commands",
-      "clipboardWrite"
+      "clipboardWrite",
+      "notifications",
+      "scripting"
     ],
     "host_permissions": [
       "http://localhost/*"
@@ -28,22 +30,22 @@
     "commands": {
       "add-context": {
         "suggested_key": {
-          "default": "Ctrl+Shift+A",
-          "mac": "Command+Shift+A"
+          "default": "Ctrl+Shift+8",
+          "mac": "Command+Shift+8"
         },
         "description": "Add page content to context"
       },
       "generate-email": {
         "suggested_key": {
-          "default": "Ctrl+Shift+G",
-          "mac": "Command+Shift+G"
+          "default": "Ctrl+Shift+9",
+          "mac": "Command+Shift+9"
         },
         "description": "Generate cold email"
       },
       "copy-email": {
         "suggested_key": {
-          "default": "Ctrl+Shift+C",
-          "mac": "Command+Shift+C"
+          "default": "Ctrl+Shift+0",
+          "mac": "Command+Shift+0"
         },
         "description": "Copy generated email"
       }

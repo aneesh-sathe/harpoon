@@ -22,9 +22,21 @@ async function loadConfig() {
 // Initialize
 loadConfig();
 
+// Handle extension icon click - open side panel
+chrome.action.onClicked.addListener(async (tab) => {
+  try {
+    await chrome.sidePanel.open({ windowId: tab.windowId });
+  } catch (error) {
+    console.error('Error opening side panel:', error);
+  }
+});
+
 // Handle command shortcuts
 chrome.commands.onCommand.addListener(async (command) => {
   console.log('Command received:', command);
+  
+  // Show notification to confirm hotkey is detected
+  showNotification(`Hotkey detected: ${command}`, 'info');
   
   if (command === 'add-context') {
     await handleAddContext();
