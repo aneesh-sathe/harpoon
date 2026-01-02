@@ -1,7 +1,7 @@
 {
     "ollama": {
       "endpoint": "http://localhost:11434",
-      "model": "gemma2:2b"
+      "model": "gemma3:4b"
     },
     "systemPrompt": "You are an expert at writing personalized cold emails. Given the context about a person, company, and job role, generate a professional, tailored cold email that is concise (150-200 words), references specific details from the context, has a clear call-to-action, and feels personal, not templated."
   }
