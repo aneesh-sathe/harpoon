@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cold Email Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📧 Cold Email Assistant</h1>
+      <p class="subtitle">Context-driven email generation</p>
+    </header>
+
+    <section class="controls">
+      <button id="generateBtn" class="btn btn-primary">
+        ⚡ Generate Email
+      </button>
+      <button id="clearBtn" class="btn btn-secondary">
+        🗑️ Clear Context
+      </button>
+    </section>
+
+    <section class="context-section">
+      <div class="section-header">
+        <h2>Accumulated Context</h2>
+        <span id="contextCount" class="badge">0 items</span>
+      </div>
+      <textarea 
+        id="contextEditor" 
+        placeholder="No context added yet. Press Cmd+Shift+A on any webpage to add content."
+        spellcheck="false"
+      ></textarea>
+      <button id="saveContextBtn" class="btn btn-small">
+        💾 Save Edits
+      </button>
+    </section>
+
+    <section class="email-section">
+      <div class="section-header">
+        <h2>Generated Email</h2>
+        <button id="copyEmailBtn" class="btn btn-small" style="display: none;">
+          📋 Copy
+        </button>
+      </div>
+      <div id="emailOutput" class="output-box">
+        <p class="placeholder">No email generated yet. Add context and press Cmd+Shift+G to generate.</p>
+      </div>
+    </section>
+
+    <section class="shortcuts">
+      <h3>Keyboard Shortcuts</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-item">
+          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd>
+          <span>Add Context</span>
+        </div>
+        <div class="shortcut-item">
+          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd>
+          <span>Generate Email</span>
+        </div>
+        <div class="shortcut-item">
+          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>
+          <span>Copy Email</span>
+        </div>
+      </div>
+      <p class="note">💡 Shortcuts can be customized in chrome://extensions/shortcuts</p>
+    </section>
+
+    <footer>
+      <p class="status" id="status">Ready</p>
+    </footer>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
