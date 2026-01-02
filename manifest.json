@@ -1,0 +1,59 @@
+{
+    "manifest_version": 3,
+    "name": "Cold Email Context Assistant",
+    "version": "1.0.0",
+    "description": "AI-powered cold email generator with context accumulation",
+    "permissions": [
+      "storage",
+      "activeTab",
+      "sidePanel",
+      "commands",
+      "clipboardWrite"
+    ],
+    "host_permissions": [
+      "http://localhost/*"
+    ],
+    "background": {
+      "service_worker": "background.js"
+    },
+    "content_scripts": [
+      {
+        "matches": ["<all_urls>"],
+        "js": ["content.js"]
+      }
+    ],
+    "side_panel": {
+      "default_path": "sidepanel.html"
+    },
+    "commands": {
+      "add-context": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+A",
+          "mac": "Command+Shift+A"
+        },
+        "description": "Add page content to context"
+      },
+      "generate-email": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+G",
+          "mac": "Command+Shift+G"
+        },
+        "description": "Generate cold email"
+      },
+      "copy-email": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+C",
+          "mac": "Command+Shift+C"
+        },
+        "description": "Copy generated email"
+      }
+    },
+    "action": {
+      "default_title": "Cold Email Assistant"
+    },
+    "icons": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
