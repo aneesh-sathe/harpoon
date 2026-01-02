@@ -44,6 +44,15 @@
           📋 Copy
         </button>
       </div>
+      
+      <!-- Loading progress bar -->
+      <div id="loadingBar" class="loading-container" style="display: none;">
+        <div class="loading-bar">
+          <div id="loadingProgress" class="loading-progress"></div>
+        </div>
+        <p id="loadingMessage" class="loading-text">Generating email...</p>
+      </div>
+      
       <div id="emailOutput" class="output-box">
         <p class="placeholder">No email generated yet. Add context and press Cmd+Shift+G to generate.</p>
       </div>
@@ -51,19 +60,8 @@
 
     <section class="shortcuts">
       <h3>Keyboard Shortcuts</h3>
-      <div class="shortcut-list">
-        <div class="shortcut-item">
-          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd>
-          <span>Add Context</span>
-        </div>
-        <div class="shortcut-item">
-          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd>
-          <span>Generate Email</span>
-        </div>
-        <div class="shortcut-item">
-          <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>
-          <span>Copy Email</span>
-        </div>
+      <div class="shortcut-list" id="shortcutsList">
+        <div class="shortcut-loading">Loading shortcuts...</div>
       </div>
       <p class="note">💡 Shortcuts can be customized in chrome://extensions/shortcuts</p>
     </section>

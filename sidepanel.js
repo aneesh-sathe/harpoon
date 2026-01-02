@@ -10,11 +10,59 @@ const clearBtn = document.getElementById('clearBtn');
 const saveContextBtn = document.getElementById('saveContextBtn');
 const copyEmailBtn = document.getElementById('copyEmailBtn');
 const statusEl = document.getElementById('status');
+const loadingBar = document.getElementById('loadingBar');
+const loadingProgress = document.getElementById('loadingProgress');
+const loadingMessage = document.getElementById('loadingMessage');
+const shortcutsList = document.getElementById('shortcutsList');
 
 // Initialize
 async function init() {
   await loadData();
+  await loadShortcuts();
   setupEventListeners();
+}
+
+// Load keyboard shortcuts from manifest
+async function loadShortcuts() {
+  try {
+    const commands = await chrome.commands.getAll();
+    
+    if (commands && commands.length > 0) {
+      shortcutsList.innerHTML = '';
+      
+      const commandLabels = {
+        'add-context': 'Add Context',
+        'generate-email': 'Generate Email',
+        'copy-email': 'Copy Email'
+      };
+      
+      commands.forEach(command => {
+        if (command.shortcut) {
+          const shortcutItem = document.createElement('div');
+          shortcutItem.className = 'shortcut-item';
+          
+          // Parse shortcut (e.g., "Command+Shift+A")
+          const keys = command.shortcut.split('+');
+          const keysHTML = keys.map(key => `<kbd>${key}</kbd>`).join(' + ');
+          
+          shortcutItem.innerHTML = `
+            ${keysHTML}
+            <span>${commandLabels[command.name] || command.description}</span>
+          `;
+          
+          shortcutsList.appendChild(shortcutItem);
+        }
+      });
+      
+      // If no shortcuts configured
+      if (shortcutsList.children.length === 0) {
+        shortcutsList.innerHTML = '<div class="shortcut-loading">No shortcuts configured. Visit chrome://extensions/shortcuts to set them up.</div>';
+      }
+    }
+  } catch (error) {
+    console.error('Error loading shortcuts:', error);
+    shortcutsList.innerHTML = '<div class="shortcut-loading">Unable to load shortcuts</div>';
+  }
 }
 
 // Load contexts and generated email
@@ -75,14 +123,15 @@ function displayEmail(email) {
 // Setup event listeners
 function setupEventListeners() {
   generateBtn.addEventListener('click', async () => {
-    setStatus('Generating email...', 'loading');
+    showLoading(0, 'Initializing...');
     generateBtn.disabled = true;
     
     try {
       await chrome.runtime.sendMessage({ type: 'TRIGGER_GENERATE' });
-      // Email will be updated via message listener
+      // Progress will be updated via message listener
     } catch (error) {
       console.error('Generate error:', error);
+      hideLoading();
       setStatus('Failed to generate email', 'error');
     } finally {
       generateBtn.disabled = false;
@@ -167,11 +216,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     setStatus('Context updated', 'success');
   }
   
+  if (message.type === 'GENERATION_STARTED') {
+    showLoading(10, 'Preparing context...');
+  }
+  
+  if (message.type === 'GENERATION_PROGRESS') {
+    showLoading(message.progress, message.message);
+  }
+  
   if (message.type === 'EMAIL_GENERATED') {
+    hideLoading();
     displayEmail(message.email);
     setStatus('Email generated successfully!', 'success');
   }
+  
+  if (message.type === 'GENERATION_FAILED') {
+    hideLoading();
+    setStatus(`Generation failed: ${message.error}`, 'error');
+  }
 });
+
+// Show loading bar
+function showLoading(progress, message) {
+  loadingBar.style.display = 'block';
+  emailOutput.style.display = 'none';
+  loadingProgress.style.width = `${progress}%`;
+  loadingMessage.textContent = message;
+}
+
+// Hide loading bar
+function hideLoading() {
+  loadingBar.style.display = 'none';
+  emailOutput.style.display = 'block';
+}
 
 // Set status message
 function setStatus(message, type = 'info') {
