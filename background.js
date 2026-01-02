@@ -12,7 +12,7 @@ async function loadConfig() {
     config = {
       ollama: {
         endpoint: 'http://localhost:11434',
-        model: 'gemma2:2b'
+        model: 'gemma3:270m'
       },
       systemPrompt: 'You are an expert at writing personalized cold emails.'
     };
@@ -22,26 +22,66 @@ async function loadConfig() {
 // Initialize
 loadConfig();
 
-// Toggle side panel when extension icon is clicked
+// Toggle panel when extension icon is clicked
 chrome.action.onClicked.addListener(async (tab) => {
-  const isOpen = await chrome.sidePanel.getOptions({ tabId: tab.id });
+  console.log('Extension icon clicked on:', tab.url);
   
-  if (isOpen.enabled) {
-    // Close side panel by disabling it
-    await chrome.sidePanel.setOptions({
-      tabId: tab.id,
-      enabled: false
-    });
-  } else {
-    // Open side panel
-    await chrome.sidePanel.setOptions({
-      tabId: tab.id,
-      enabled: true,
-      path: 'sidepanel.html'
-    });
-    await chrome.sidePanel.open({ tabId: tab.id });
+  // Check if page is accessible
+  if (!isAccessiblePage(tab.url)) {
+    console.log('Page is not accessible for content scripts');
+    showNotification('Cannot open panel on this page (chrome://, edge://, or extension pages)', 'error');
+    return;
+  }
+  
+  console.log('Page is accessible, attempting to toggle panel...');
+  
+  try {
+    // Try to send message to existing content script
+    console.log('Trying to send message to existing content script...');
+    await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_PANEL' });
+    console.log('Message sent successfully!');
+  } catch (error) {
+    console.log('Content script not loaded, injecting now...', error.message);
+    // Content script not loaded, inject it first
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['content.js']
+      });
+      console.log('Content script injected successfully');
+      
+      // Wait a bit for content script to initialize
+      setTimeout(async () => {
+        try {
+          console.log('Sending toggle message after injection...');
+          await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_PANEL' });
+          console.log('Toggle message sent!');
+        } catch (e) {
+          console.error('Failed to toggle panel after injection:', e);
+        }
+      }, 100);
+    } catch (injectError) {
+      console.error('Failed to inject content script:', injectError);
+      showNotification('Cannot open panel on this page', 'error');
+    }
   }
 });
+
+// Check if page is accessible for content scripts
+function isAccessiblePage(url) {
+  if (!url) return false;
+  
+  const restrictedProtocols = [
+    'chrome://',
+    'chrome-extension://',
+    'edge://',
+    'about:',
+    'view-source:',
+    'file://'
+  ];
+  
+  return !restrictedProtocols.some(protocol => url.startsWith(protocol));
+}
 
 // Handle command shortcuts
 chrome.commands.onCommand.addListener(async (command) => {
@@ -53,12 +93,51 @@ chrome.commands.onCommand.addListener(async (command) => {
     await handleGenerateEmail();
   } else if (command === 'copy-email') {
     await handleCopyEmail();
+  } else if (command === 'toggle-panel') {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    
+    if (!isAccessiblePage(tab.url)) {
+      showNotification('Cannot open panel on this page', 'error');
+      return;
+    }
+    
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_PANEL' });
+    } catch (error) {
+      // Content script not loaded, inject it first
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: ['content.js']
+        });
+        
+        setTimeout(async () => {
+          try {
+            await chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE_PANEL' });
+          } catch (e) {
+            console.error('Failed to toggle panel:', e);
+          }
+        }, 100);
+      } catch (injectError) {
+        console.error('Failed to inject content script:', injectError);
+        showNotification('Cannot open panel on this page', 'error');
+      }
+    }
   }
 });
 
 // Handle ADD CONTEXT
 async function handleAddContext() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  
+  // Check if page is accessible
+  if (!isAccessiblePage(tab.url)) {
+    showNotification('Cannot add context from this page', 'error');
+    return;
+  }
+  
+  // Show initial notification
+  showNotification('Extracting page content...', 'info');
   
   // Inject content script if needed and get page content
   try {
@@ -225,11 +304,22 @@ function extractPageContent() {
   const clone = body.cloneNode(true);
   const scripts = clone.getElementsByTagName('script');
   const styles = clone.getElementsByTagName('style');
+  const noscripts = clone.getElementsByTagName('noscript');
   
+  // Remove unwanted elements
   while(scripts.length > 0) scripts[0].remove();
   while(styles.length > 0) styles[0].remove();
+  while(noscripts.length > 0) noscripts[0].remove();
   
-  return clone.innerText || clone.textContent || '';
+  // Get text and limit to first 10,000 characters to avoid slowness
+  let text = (clone.innerText || clone.textContent || '').trim();
+  
+  // Limit length to avoid performance issues
+  if (text.length > 10000) {
+    text = text.substring(0, 10000) + '\n\n[Content truncated for performance]';
+  }
+  
+  return text;
 }
 
 // Helper: Prompt for context role (runs in page context)

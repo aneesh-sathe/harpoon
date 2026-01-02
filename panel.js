@@ -1,4 +1,4 @@
-// Side panel JavaScript
+// Panel JavaScript (runs inside iframe)
 let currentContexts = [];
 
 // DOM elements
@@ -14,6 +14,7 @@ const loadingBar = document.getElementById('loadingBar');
 const loadingProgress = document.getElementById('loadingProgress');
 const loadingMessage = document.getElementById('loadingMessage');
 const shortcutsList = document.getElementById('shortcutsList');
+const closeBtn = document.getElementById('closeBtn');
 
 // Initialize
 async function init() {
@@ -21,6 +22,11 @@ async function init() {
   await loadShortcuts();
   setupEventListeners();
 }
+
+// Close button handler
+closeBtn.addEventListener('click', () => {
+  window.parent.postMessage({ type: 'CEA_CLOSE_PANEL' }, '*');
+});
 
 // Load keyboard shortcuts from manifest
 async function loadShortcuts() {
@@ -33,7 +39,8 @@ async function loadShortcuts() {
       const commandLabels = {
         'add-context': 'Add Context',
         'generate-email': 'Generate Email',
-        'copy-email': 'Copy Email'
+        'copy-email': 'Copy Email',
+        'toggle-panel': 'Toggle Panel'
       };
       
       commands.forEach(command => {
@@ -60,6 +67,10 @@ async function loadShortcuts() {
       }
     }
   } catch (error) {
+    if (error.message && error.message.includes('Extension context invalidated')) {
+      console.log('Extension was reloaded. Please close and reopen the panel.');
+      return;
+    }
     console.error('Error loading shortcuts:', error);
     shortcutsList.innerHTML = '<div class="shortcut-loading">Unable to load shortcuts</div>';
   }
@@ -79,6 +90,11 @@ async function loadData() {
       }
     }
   } catch (error) {
+    // Extension context invalidated - happens when extension reloads
+    if (error.message && error.message.includes('Extension context invalidated')) {
+      console.log('Extension was reloaded. Please close and reopen the panel.');
+      return;
+    }
     console.error('Error loading data:', error);
     setStatus('Error loading data', 'error');
   }
@@ -151,6 +167,10 @@ function setupEventListeners() {
       copyEmailBtn.style.display = 'none';
       setStatus('Context cleared', 'success');
     } catch (error) {
+      if (error.message && error.message.includes('Extension context invalidated')) {
+        console.log('Extension was reloaded. Please close and reopen the panel.');
+        return;
+      }
       console.error('Clear error:', error);
       setStatus('Failed to clear context', 'error');
     }

@@ -1,57 +1,70 @@
 {
     "manifest_version": 3,
-    "name": "Harpoon",
+    "name": "Cold Email Context Assistant",
     "version": "1.0.0",
-    "description": "Harpoon is an AI-powered cold email generator with context accumulation",
+    "description": "AI-powered cold email generator with context accumulation",
     "permissions": [
       "storage",
       "activeTab",
-      "sidePanel",
+      "scripting",
       "commands",
-      "clipboardWrite",
-      "notifications",
-      "scripting"
+      "notifications"
     ],
     "host_permissions": [
-      "http://localhost/*"
+      "http://localhost/*",
+      "<all_urls>"
     ],
     "background": {
-      "service_worker": "background.js"
+      "service_worker": "background.js",
+      "type": "module"
     },
     "content_scripts": [
       {
-        "matches": ["<all_urls>"],
-        "js": ["content.js"]
+        "matches": ["http://*/*", "https://*/*"],
+        "js": ["content.js"],
+        "css": ["panel.css"],
+        "run_at": "document_end",
+        "all_frames": false
       }
     ],
-    "side_panel": {
-      "default_path": "sidepanel.html"
-    },
+    "web_accessible_resources": [
+      {
+        "resources": ["panel.html", "panel.js", "panel.css", "icons/*.png"],
+        "matches": ["<all_urls>"]
+      }
+    ],
     "commands": {
       "add-context": {
         "suggested_key": {
-          "default": "Ctrl+Shift+8",
-          "mac": "Command+Shift+8"
+          "default": "Ctrl+Shift+A",
+          "mac": "Command+Shift+A"
         },
         "description": "Add page content to context"
       },
       "generate-email": {
         "suggested_key": {
-          "default": "Ctrl+Shift+9",
-          "mac": "Command+Shift+9"
+          "default": "Ctrl+Shift+G",
+          "mac": "Command+Shift+G"
         },
         "description": "Generate cold email"
       },
       "copy-email": {
         "suggested_key": {
-          "default": "Ctrl+Shift+0",
-          "mac": "Command+Shift+0"
+          "default": "Ctrl+Shift+C",
+          "mac": "Command+Shift+C"
         },
         "description": "Copy generated email"
+      },
+      "toggle-panel": {
+        "suggested_key": {
+          "default": "Ctrl+Shift+P",
+          "mac": "Command+Shift+P"
+        },
+        "description": "Toggle side panel"
       }
     },
     "action": {
-      "default_title": "Cold Email Assistant"
+      "default_title": "Toggle Cold Email Assistant"
     },
     "icons": {
       "16": "icons/icon16.png",
