@@ -22,21 +22,30 @@ async function loadConfig() {
 // Initialize
 loadConfig();
 
-// Handle extension icon click - open side panel
+// Toggle side panel when extension icon is clicked
 chrome.action.onClicked.addListener(async (tab) => {
-  try {
-    await chrome.sidePanel.open({ windowId: tab.windowId });
-  } catch (error) {
-    console.error('Error opening side panel:', error);
+  const isOpen = await chrome.sidePanel.getOptions({ tabId: tab.id });
+  
+  if (isOpen.enabled) {
+    // Close side panel by disabling it
+    await chrome.sidePanel.setOptions({
+      tabId: tab.id,
+      enabled: false
+    });
+  } else {
+    // Open side panel
+    await chrome.sidePanel.setOptions({
+      tabId: tab.id,
+      enabled: true,
+      path: 'sidepanel.html'
+    });
+    await chrome.sidePanel.open({ tabId: tab.id });
   }
 });
 
 // Handle command shortcuts
 chrome.commands.onCommand.addListener(async (command) => {
   console.log('Command received:', command);
-  
-  // Show notification to confirm hotkey is detected
-  showNotification(`Hotkey detected: ${command}`, 'info');
   
   if (command === 'add-context') {
     await handleAddContext();
@@ -105,7 +114,17 @@ async function handleAddContext() {
 
 // Handle GENERATE EMAIL
 async function handleGenerateEmail() {
-  showNotification('Generating email...', 'info');
+  // Show initial notification
+  chrome.notifications.create('generate-start', {
+    type: 'basic',
+    iconUrl: 'icons/icon48.png',
+    title: 'Cold Email Assistant',
+    message: 'Generating email... Please wait.',
+    priority: 2
+  });
+  
+  // Update side panel with loading state
+  broadcastMessage({ type: 'GENERATION_STARTED' });
   
   try {
     if (!config) await loadConfig();
@@ -114,7 +133,9 @@ async function handleGenerateEmail() {
     const contexts = storage.contexts || [];
     
     if (contexts.length === 0) {
+      chrome.notifications.clear('generate-start');
       showNotification('No context available. Add context first.', 'error');
+      broadcastMessage({ type: 'GENERATION_FAILED', error: 'No context available' });
       return;
     }
     
@@ -125,6 +146,9 @@ async function handleGenerateEmail() {
       contextString += ctx.content;
       contextString += '\n';
     });
+    
+    // Update progress
+    broadcastMessage({ type: 'GENERATION_PROGRESS', progress: 30, message: 'Sending to Ollama...' });
     
     // Call Ollama API
     const response = await fetch(`${config.ollama.endpoint}/api/generate`, {
@@ -143,6 +167,9 @@ async function handleGenerateEmail() {
       throw new Error(`Ollama API error: ${response.status}`);
     }
     
+    // Update progress
+    broadcastMessage({ type: 'GENERATION_PROGRESS', progress: 70, message: 'Processing response...' });
+    
     const data = await response.json();
     const generatedEmail = data.response;
     
@@ -152,14 +179,18 @@ async function handleGenerateEmail() {
       generationTimestamp: new Date().toISOString()
     });
     
+    // Clear loading notification
+    chrome.notifications.clear('generate-start');
     showNotification('Email generated successfully!', 'success');
     
     // Update side panel
-    broadcastMessage({ type: 'EMAIL_GENERATED', email: generatedEmail });
+    broadcastMessage({ type: 'EMAIL_GENERATED', email: generatedEmail, progress: 100 });
     
   } catch (error) {
     console.error('Error generating email:', error);
+    chrome.notifications.clear('generate-start');
     showNotification(`Failed to generate: ${error.message}`, 'error');
+    broadcastMessage({ type: 'GENERATION_FAILED', error: error.message });
   }
 }
 
